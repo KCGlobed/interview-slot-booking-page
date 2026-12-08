@@ -10436,6 +10436,26 @@ window.STATE_CITY_DATA = {
       } catch (e) { }
     }
 
+    /* Enhanced Conversions (Google Ads "Submit lead form"): hand the lead's email + phone to the
+       Google tag as user-provided data. The tag hashes them (SHA-256) in the browser before they
+       are sent, and holds them back when Consent Mode denies ad_storage / ad_user_data.
+       - Deliberately not sent through trk(): raw email / phone must never go out as GA4 or Meta
+         event parameters.
+       - The Ads conversion tag fires on thankyou.html, so the same object is also left in
+         sessionStorage (never in the URL) for that page to apply before its tags run. */
+    function setLeadUserData(email, phone) {
+      try {
+        var ud = {}, em = String(email || '').trim().toLowerCase();
+        var ph = /^(?:91|0)?([6-9]\d{9})$/.exec(String(phone || '').replace(/\D/g, ''));
+        if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) ud.email = em;
+        if (ph) ud.phone_number = '+91' + ph[1];   /* E.164: Google drops numbers without a country code */
+        if (!ud.email && !ud.phone_number) return;
+        if (window.gtag) { gtag('set', 'user_data', ud); }
+        if (window.dataLayer) { window.dataLayer.push({ user_data: ud }); }
+        sessionStorage.setItem('gcc_ec_user_data', JSON.stringify(ud));
+      } catch (e) { }
+    }
+
     /* UTM / click-id persistence (30 days) - mirrors script.js on the live page */
     var TRACKING_KEYS = ['utm_medium', 'utm_source', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id', 'fbc_id', 'utm_adname',
       'campaign_id', 'adset_id', 'fbclid', 'ad_source', 'ad_id', 'utm_adgroupid', 'utm_creativeid', 'utm_matchtype', 'utm_device',
@@ -11257,6 +11277,9 @@ window.STATE_CITY_DATA = {
             ts_ist: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
             user_agent: navigator.userAgent
           };
+
+          /* Enhanced Conversions: user-provided data has to be set before the lead events below */
+          setLeadUserData(email, phone);
 
           trk('Lead', {
             content_name: CONFIG.DRIVE_LABEL, lead_grade: grade, lead_score: state.score,

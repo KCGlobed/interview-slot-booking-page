@@ -32,6 +32,26 @@
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-B2ETHYM6MN"></script>
   <script>window.dataLayer = window.dataLayer || [];
     function gtag() { dataLayer.push(arguments); }
+
+    /* Enhanced Conversions (Google Ads "Submit lead form"): the conversion tag fires from GTM on
+       this page's load, so the lead's email + phone must reach the Google tag first. The form page
+       leaves them in sessionStorage (never in the URL); they are read once here and removed.
+       Keep this block ABOVE gtag('js'): GTM treats gtag('js') as its page-load event, and the
+       conversion tag fires on it. The Google tag hashes the values (SHA-256) before sending. */
+    (function () {
+      try {
+        var KEY = 'gcc_ec_user_data', raw = sessionStorage.getItem(KEY);
+        if (!raw) return;
+        sessionStorage.removeItem(KEY);
+        var saved = JSON.parse(raw) || {}, ud = {};
+        if (typeof saved.email === 'string' && saved.email) ud.email = saved.email;
+        if (typeof saved.phone_number === 'string' && saved.phone_number) ud.phone_number = saved.phone_number;
+        if (!ud.email && !ud.phone_number) return;
+        gtag('set', 'user_data', ud);
+        dataLayer.push({ user_data: ud });
+      } catch (e) { }
+    })();
+
     gtag('js', new Date());
     gtag('config', 'G-B2ETHYM6MN');</script>
 
